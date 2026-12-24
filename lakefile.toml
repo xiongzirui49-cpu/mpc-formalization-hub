@@ -1,0 +1,17 @@
+name = "mpc_formalization_hub"
+version = "0.5.0"
+defaultTargets = ["MPCProofs", "MPCStatements"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "MPCProofs"
+
+[[lean_lib]]
+name = "MPCStatements"
+
+[[lean_lib]]
+name = "MPCCandidates"

@@ -1,0 +1,24 @@
+# Queries executed automatically in GitHub Actions (cloud-index-sync.yml).
+# Only open metadata pointers (DOI / IA ID / Zbl / JFM / URL) are committed.
+# Never commits copyrighted PDFs or full OCR transcripts.
+
+max_results_per_source: 5
+
+queries:
+  - name: soviet_analytic_number_theory
+    query: "prime gaps"
+    sources: [zbmath_jfm, zbmath, crossref, ia]
+    year_min: 1868
+    year_max: 1995
+
+  - name: soviet_cybernetics_complexity
+    query: "cybernetics boolean circuit"
+    sources: [zbmath, crossref, dblp, ia]
+    year_min: 1948
+    year_max: 1995
+
+  - name: mir_mathematical_physics
+    query: "mir publishers"
+    sources: [ia]
+    year_min: 1955
+    year_max: 1995

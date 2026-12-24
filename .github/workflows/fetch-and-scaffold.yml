@@ -1,0 +1,40 @@
+name: Cloud Fetch & Lean Scaffold
+
+on:
+  workflow_dispatch:
+    inputs:
+      locator:
+        description: "Paper locator: arxiv:<id>, ia:<identifier>, or direct https:// PDF URL"
+        required: true
+        type: string
+      theorem_name:
+        description: "Lean 4 file/theorem stem (ASCII, e.g. HardyLittlewood_1923)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch open document into private workflow artifact
+        run: |
+          python -m mpc_hub.cli fetch "${{ inputs.locator }}" --out-dir workspace/downloads
+          python -m mpc_hub.cli scaffold "${{ inputs.locator }}" --name "${{ inputs.theorem_name }}" --zone candidates --source-url "${{ inputs.locator }}"
+
+      - name: Upload downloaded file and Lean scaffold as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-and-scaffold-${{ inputs.theorem_name }}
+          path: |
+            workspace/downloads/*
+            MPCCandidates/*.lean
+          retention-days: 14

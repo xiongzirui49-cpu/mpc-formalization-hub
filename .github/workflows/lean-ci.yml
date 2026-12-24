@@ -1,0 +1,41 @@
+name: Lean 4 Verify & Axiom Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+
+      - name: Strict zero-sorry / forbidden-tactic gate on MPCProofs
+        shell: bash
+        run: |
+          if grep -rnE '\b(sorry|admit|native_decide|implemented_by|extern)\b' MPCProofs/ ; then
+            echo "::error::Forbidden token found in MPCProofs/"
+            exit 1
+          fi
+          if grep -rnE '^\s*axiom\b' MPCProofs/ ; then
+            echo "::error::Custom axiom declaration found in MPCProofs/"
+            exit 1
+          fi
+          echo "Strict MPCProofs gate passed."
+
+      - name: Build MPCProofs and MPCStatements
+        shell: bash
+        run: |
+          lake exe cache get || true
+          lake build MPCProofs MPCStatements

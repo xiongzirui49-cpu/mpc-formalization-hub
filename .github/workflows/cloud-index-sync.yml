@@ -1,0 +1,41 @@
+name: Cloud Index Auto-Sync
+
+on:
+  schedule:
+    - cron: "0 2 * * 0"   # Every Sunday 02:00 UTC (10:00 Beijing / 11:00 Tokyo)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Discover new open literature pointers (metadata only)
+        run: python -m mpc_hub.cli cloud-sync --watch provenance/cloud_watch_queries.yaml --out provenance/discovered_candidates.csv
+
+      - name: Upload index snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovered-candidates-csv
+          path: provenance/discovered_candidates.csv
+
+      - name: Commit updated candidate index if changed
+        shell: bash
+        run: |
+          if git diff --quiet provenance/discovered_candidates.csv; then
+            echo "No new candidates discovered."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add provenance/discovered_candidates.csv
+          git commit -m "chore(index): auto-sync discovered literature pointers"
+          git push
