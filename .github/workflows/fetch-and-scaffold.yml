@@ -1,14 +1,14 @@
-name: Cloud Fetch & Lean Scaffold
+name: Cloud Source Pointer & Lean Scaffold
 
 on:
   workflow_dispatch:
     inputs:
       locator:
-        description: "Paper locator: arxiv:<id>, ia:<identifier>, or direct https:// PDF URL"
+        description: "Source pointer: arxiv:<id>, ia:<identifier>, DOI, or HTTPS URL"
         required: true
         type: string
       theorem_name:
-        description: "Lean 4 file/theorem stem (ASCII, e.g. HardyLittlewood_1923)"
+        description: "Lean scaffold stem (ASCII, e.g. HardyLittlewood_1923)"
         required: true
         type: string
 
@@ -16,25 +16,25 @@ permissions:
   contents: read
 
 jobs:
-  fetch:
+  scaffold:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Fetch open document into private workflow artifact
+      - name: Generate metadata-only scaffold
+        env:
+          LOCATOR: ${{ inputs.locator }}
+          THEOREM_NAME: ${{ inputs.theorem_name }}
         run: |
-          python -m mpc_hub.cli fetch "${{ inputs.locator }}" --out-dir workspace/downloads
-          python -m mpc_hub.cli scaffold "${{ inputs.locator }}" --name "${{ inputs.theorem_name }}" --zone candidates --source-url "${{ inputs.locator }}"
-
-      - name: Upload downloaded file and Lean scaffold as artifact
+          python -m mpc_hub.cli scaffold "$LOCATOR" --name "$THEOREM_NAME" --zone candidates --source-url "$LOCATOR"
+      - name: Upload only the generated scaffold
         uses: actions/upload-artifact@v4
         with:
-          name: paper-and-scaffold-${{ inputs.theorem_name }}
-          path: |
-            workspace/downloads/*
-            MPCCandidates/*.lean
+          name: metadata-scaffold
+          path: MPCCandidates/*.lean
           retention-days: 14
+          if-no-files-found: error
