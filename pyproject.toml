@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mpc-formalization-hub"
+version = "0.5.1"
+description = "Federated open literature metadata, private OCR QA and Lean scaffolds"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+mpc-hub = "mpc_hub.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mpc_hub*"]
