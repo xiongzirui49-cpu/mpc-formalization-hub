@@ -38,3 +38,7 @@ python -m mpc_hub.cli scaffold ia:<ARCHIVE_IDENTIFIER> --name MyTheorem --zone s
 ## 历史文献核验
 
 OCR 语法质检通过不代表公式或定理正确。逐页人工核对原始版本、页码、假设与量词后，才标记 human_verified_statement。提交证明前必须保持原命题不变，并通过 CI。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。历史全文、OCR 和大型索引不入公开仓；来源元数据遵循各自许可。
+
+## Historical source collaboration / 历史文献协作
+
+[Start here: source-to-Lean workflow](docs/HISTORICAL_WORKFLOW.md) · [Russian/Soviet source routes](provenance/russian_source_routes.csv) · [Missing-volume and locator queue](provenance/historical_gap_queue.csv). No full-corpus download or re-index is required. Record source and license status separately from Lean verification.
