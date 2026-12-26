@@ -1,0 +1,9 @@
+version = 1
+
+[[annotations]]
+path = ["**/*.lean", "**/*.py", "*.toml", "lean-toolchain", "lake-manifest.json", ".github/workflows/*.yml", ".gitignore"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "MPC Formalization Hub contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Source-specific metadata is NOT relicensed by this file.
