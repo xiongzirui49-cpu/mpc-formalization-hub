@@ -240,6 +240,15 @@ def qa_check_text(text: str) -> Dict:
     display_count = len(re.findall(r"(?<!\\)\$\$", text))
     begins = re.findall(r"\\begin\{([^}]+)\}", text)
     ends = re.findall(r"\\end\{([^}]+)\}", text)
+    inline_count = len(re.findall(r"(?<!\\)(?<!\$)\$(?!\$)", text))
+    stack = []
+    environment_mismatch = False
+    for kind, name in re.findall(r"\\(begin|end)\{([^}]+)\}", text):
+        if kind == "begin":
+            stack.append(name)
+        elif not stack or stack.pop() != name:
+            environment_mismatch = True
+    environment_mismatch |= bool(stack)
     lefts = len(re.findall(r"\\left\b", text))
     rights = len(re.findall(r"\\right\b", text))
     uncertain = len(re.findall(r"\[\?UNCERTAIN", text))
@@ -257,6 +266,10 @@ def qa_check_text(text: str) -> Dict:
     warnings = []
     if display_count % 2 != 0:
         warnings.append("unbalanced_display_math_$$")
+    if inline_count % 2:
+        warnings.append("unbalanced_inline_math")
+    if environment_mismatch:
+        warnings.append("mismatched_latex_environment")
     if len(begins) != len(ends):
         warnings.append(f"unbalanced_begin_end ({len(begins)} vs {len(ends)})")
     if lefts != rights:
@@ -270,7 +283,7 @@ def qa_check_text(text: str) -> Dict:
 
     grade = "A_clean_syntax"
     if warnings:
-        grade = "C_manual_review_required" if (uncertain > 0 or cyrillic_hits or display_count % 2 != 0) else "B_check_warnings"
+        grade = "C_manual_review_required" if (uncertain > 0 or cyrillic_hits or display_count % 2 != 0 or inline_count % 2 or environment_mismatch) else "B_check_warnings"
 
     return {
         "grade": grade,
@@ -344,17 +357,19 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     elif locator.startswith("ia:"):
         ident = locator.split(":", 1)[1].strip()
         meta = http_get_json(f"https://archive.org/metadata/{urllib.parse.quote(ident)}")
+        if str((meta.get("metadata") or {}).get("access-restricted-item", "")).lower() == "true":
+            raise SystemExit("Restricted Internet Archive item; do not bypass borrowing/access controls")
         pdf_name = None
         for fobj in meta.get("files") or []:
             nm = str(fobj.get("name") or "")
-            if nm.lower().endswith(".pdf"):
+            if nm.lower().endswith(".pdf") and str(fobj.get("private", "")).lower() != "true":
                 pdf_name = nm
                 break
         if not pdf_name:
             raise SystemExit(f"[ERR] No PDF file found in Internet Archive item: {ident}")
         url = f"https://archive.org/download/{urllib.parse.quote(ident)}/{urllib.parse.quote(pdf_name)}"
         out_file = dest_dir / f"ia_{re.sub(r'[^A-Za-z0-9._-]', '_', ident)}.pdf"
-    elif locator.startswith("http://") or locator.startswith("https://"):
+    elif locator.startswith("https://"):
         url = locator
         suffix = Path(urllib.parse.urlparse(url).path).suffix or ".bin"
         digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:10]
@@ -383,7 +398,13 @@ def cmd_qa_ocr(args: argparse.Namespace) -> int:
 def cmd_scaffold(args: argparse.Namespace) -> int:
     zone_dir = Path("MPCStatements/Historical") if args.zone == "statements" else Path("MPCCandidates")
     zone_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = re.sub(r"[^A-Za-z0-9_]", "_", args.name).strip("_") or "TheoremDraft"
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,79}", args.name):
+        raise SystemExit("Invalid Lean scaffold name; use 1–80 ASCII letters, digits, underscores")
+    safe_name = args.name
+    def comment_safe(value):
+        return str(value).replace("-/", "- /").replace("/-", "/ -").replace("\n", " ").replace("\r", " ")
+    if (zone_dir / f"{safe_name}.lean").exists():
+        raise SystemExit("Refusing to overwrite existing scaffold")
     out_file = zone_dir / f"{safe_name}.lean"
     ns = "MPCStatements.Historical" if args.zone == "statements" else "MPCCandidates"
     body = f"""-- SPDX-License-Identifier: Apache-2.0
@@ -392,8 +413,8 @@ import Mathlib.Tactic
 /-!
 # {args.name}
 
-* **Source ID**: `{args.doc_id}`
-* **Locator / URL**: {args.source_url or 'TODO: insert DOI / Zbl / JFM / IA URL'}
+* **Source ID**: `{comment_safe(args.doc_id)}`
+* **Locator / URL**: {comment_safe(args.source_url or 'TODO: insert DOI / Zbl / JFM / IA URL')}
 * **Zone**: `{ns}`
 * **Review status**: `unchecked` (verify quantifiers, inequalities, and hypotheses against original scan!)
 -/
