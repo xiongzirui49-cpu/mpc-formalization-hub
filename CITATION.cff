@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the project repository."
+title: "MPC Formalization Hub"
+type: software
+version: 0.5.1
+authors:
+  - name: "MPC Formalization Hub contributors"
+repository-code: "https://github.com/xiongzirui49-cpu/mpc-formalization-hub"
+license: Apache-2.0
